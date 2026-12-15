@@ -1,108 +1,52 @@
-# 💰 Finance Dashboard
+# Finance Dashboard — income, expenses & trends (Next.js + Clerk + Drizzle)
 
-A modern, responsive financial analytics dashboard built with **Next.js** and **TypeScript**. Track your income, expenses, and financial trends through interactive charts and a clean, intuitive UI.
+Track accounts, categories and transactions with summaries, charts and CSV import — dark/light mode, responsive, deployed on Vercel by default.
 
-🌐 **Live Demo:** [finance-dashboard-tau-self.vercel.app](https://finance-dashboard-tau-self.vercel.app)
+> Live demo (upstream deployment): https://finance-dashboard-tau-self.vercel.app — self-hosting below.
 
----
-
-## ✨ Features
-
-- 📊 **Interactive Charts** — Visualize income vs. expenses over time with dynamic graphs
-- 💳 **Transaction Tracking** — Log and categorize financial transactions
-- 📈 **Financial Summaries** — At-a-glance overview of your financial health
-- 🗂️ **Category Management** — Organize spending by custom categories
-- 🌑 **Dark/Light Mode** — Comfortable viewing in any environment
-- 📱 **Fully Responsive** — Optimized for desktop, tablet, and mobile
-
----
-
-## 🛠️ Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Framework | Next.js 14 (App Router) |
-| Language | TypeScript |
-| Styling | Tailwind CSS |
-| Charts | Recharts / Chart.js |
-| Deployment | Vercel |
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Node.js 18+
-- npm / yarn / pnpm
-
-### Installation
-
+## Quick start
 ```bash
-# 1. Clone the repository
-git clone https://github.com/ARtoRiAs10/finance-dashboard.git
-cd finance-dashboard/finance-dashboard
-
-# 2. Install dependencies
-npm install
-
-# 3. Set up environment variables
 cp .env.example .env.local
+npm ci && npm run db:migrate && npm run db:seed
+npm run dev                    # http://localhost:3000
+docker build -t finance-dashboard .   # standalone image (non-root)
 ```
 
-### Environment Variables
-
-```env
-# Add your environment variables here
-DATABASE_URL=your_database_url
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-```
-
-### Run the Development Server
-
+## Tests & build
 ```bash
-npm run dev
+npm test                       # vitest: 8 tests (money math + BDD scenarios)
+npm run lint && npx tsc --noEmit
+npm run build                  # needs env (dummy-format values suffice for compile checks — see CI)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to view the dashboard.
+## Benchmark results (measured — [BENCHMARKS.md](BENCHMARKS.md))
+| Route | First Load JS |
+|---|---|
+| `/` dashboard | 258 kB |
+| `/transactions` | 229 kB |
+| `/accounts` · `/categories` | 174 kB · 172 kB |
 
----
+Tests: **8 passing**; lint + types enforced (previously skipped at build).
 
-## 📁 Project Structure
+## What improved — X improved Y by doing Z
+| X (before) | Improved Y (after) | By doing Z |
+|---|---|---|
+| Unauthenticated `/api/debug-env` disclosed env configuration | Removed | Deleted the route (no env introspection endpoint) |
+| Unauthenticated `/api/proxy/*` open relay to BACKEND_URL | Single authenticated API surface | Deleted proxy; Hono API at `/api/[[...route]]` is the only entry |
+| `ignoreBuildErrors` + `ignoreDuringBuilds` hid a real type error | Honest green build | Removed both flags; fixed implicit-any in `use-select-account`; lint+tsc in CI |
+| App nested in `finance-dashboard/` subfolder, no tests | Root layout, 8 vitest tests | Flattened; milliunit conversion/percentage/fill-days suites + BDD |
+| Scratch probe scripts in app root | Clean tree | Removed `test-api.js`/`test-db.js` |
 
+## Architecture
+```mermaid
+flowchart LR
+  UI["Next.js dashboard<br/>accounts · categories · transactions"] --> API["Hono API /api/[[...route]]<br/>Clerk auth + zod validation"]
+  API --> DB[(Neon Postgres via Drizzle<br/>milliunit amounts)]
 ```
-finance-dashboard/
-└── finance-dashboard/
-    ├── app/                # Next.js App Router pages
-    │   ├── (dashboard)/    # Dashboard layout & pages
-    │   └── api/            # API routes
-    ├── components/         # Reusable UI components
-    │   ├── charts/         # Chart components
-    │   └── ui/             # Base UI components
-    ├── lib/                # Utilities & helpers
-    └── public/             # Static assets
-```
 
----
+## Deployment (best fit: Vercel, as upstream already uses)
+Vercel + Neon + Clerk (env from `.env.example`), or the included standalone Dockerfile on any container host. Live data needs real Clerk/Neon projects (free tiers) — CI verifies types/lint/build with dummy-format env.
 
-## 📸 Screenshots
-
-> Visit the [live demo](https://finance-dashboard-tau-self.vercel.app) to explore the dashboard.
-
----
-
-## 🤝 Contributing
-
-Pull requests are welcome! For major changes, please open an issue first to discuss what you'd like to change.
-
-1. Fork the repository
-2. Create your branch: `git checkout -b feature/your-feature`
-3. Commit changes: `git commit -m 'feat: add your feature'`
-4. Push: `git push origin feature/your-feature`
-5. Open a Pull Request
-
----
-
-## 📄 License
-
-This project is open source. See the repository for details.
+## Docs & license
+[AUDIT.md](AUDIT.md) · [BENCHMARKS.md](BENCHMARKS.md) · [SECURITY.md](SECURITY.md) (OWASP) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md)
+License: **GPL-3.0-or-later** (see [LICENSE](LICENSE)).

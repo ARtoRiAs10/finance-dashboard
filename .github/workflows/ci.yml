@@ -1,0 +1,20 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "20", cache: npm}
+      - run: npm ci
+      - run: npx vitest run
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - name: Build (dummy-format env; real Clerk/DB values are deployment secrets)
+        run: |
+          PK="pk_test_$(printf 'dummy.clerk.accounts.dev$' | base64 -w0)"
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$PK CLERK_SECRET_KEY=sk_test_dummy DATABASE_URL=postgresql://u:p@localhost:5432/db NEXT_PUBLIC_APP_URL=http://localhost:3000 npm run build

@@ -25,7 +25,8 @@ export const useSelectAccount = (): [
       name,
     });
 
-  const accountOptions = (accountQuery.data ?? []).map((account) => ({
+  type AccountOptionSource = NonNullable<typeof accountQuery.data>[number];
+  const accountOptions = (accountQuery.data ?? []).map((account: AccountOptionSource) => ({
     label: account.name,
     value: account.id,
   }));
